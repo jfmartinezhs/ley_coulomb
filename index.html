@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Interactivo de la Ley de Coulomb</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Fira Code -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <!-- KaTeX CSS & JS for beautiful LaTeX rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            overflow: hidden;
+        }
+        .code-font {
+            font-family: 'Fira Code', monospace;
+        }
+        /* Custom scrollbar for control panel */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col justify-between">
+
+<!-- Header / Topbar (Light Theme) -->
+<header class="border-b border-slate-200 bg-white/90 backdrop-blur-md px-6 py-3 flex justify-between items-center flex-shrink-0 z-10 shadow-sm">
+    <div class="flex items-center space-x-3">
+        <div class="p-1.5 bg-indigo-600 rounded-lg shadow-lg shadow-indigo-500/10">
+            <i class="fa-solid fa-atom text-xl text-white"></i>
+        </div>
+        <div>
+            <h1 class="text-lg font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                LabElectrón: Ley de Coulomb e Interacciones
+            </h1>
+            <p class="text-[10px] text-slate-500 font-medium">Visualizador dinámico de vectores, colisiones inelásticas y conservación del momento</p>
+        </div>
+    </div>
+    
+    <div class="flex items-center space-x-2 bg-slate-100 border border-slate-200 rounded-lg p-1 text-xs">
+        <span class="px-2 py-0.5 font-semibold text-slate-500">Constante K:</span>
+        <span class="px-2 py-0.5 bg-white text-indigo-700 rounded font-mono font-bold shadow-sm">8.99 × 10⁹ N·m²/C² (Escalada)</span>
+    </div>
+</header>
+
+<!-- Main Widescreen Container (Horizontal Layout) -->
+<main class="flex-grow flex flex-row w-full max-w-[1920px] mx-auto p-4 gap-4 overflow-hidden">
+    
+    <!-- Left Sidebar: Controls & Instructions Panel (Outside canvas area) -->
+    <section class="w-[340px] xl:w-[380px] flex flex-col gap-4 overflow-y-auto pr-1 flex-shrink-0">
+        
+        <!-- Simulation Control Card -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <h2 class="text-xs font-bold mb-3 flex items-center gap-2 text-indigo-600 uppercase tracking-wider">
+                <i class="fa-solid fa-sliders"></i> Control de Simulación
+            </h2>
+            
+            <!-- Play/Pause & Step Buttons -->
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                <button id="btn-play" class="flex items-center justify-center gap-1.5 px-2 py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold rounded-lg transition shadow-md shadow-emerald-600/10">
+                    <i id="play-icon" class="fa-solid fa-pause"></i> <span id="play-text">Pausar</span>
+                </button>
+                <button id="btn-step" class="flex items-center justify-center gap-1.5 px-2 py-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-semibold rounded-lg border border-slate-200 transition">
+                    <i class="fa-solid fa-forward-step"></i> Paso
+                </button>
+                <button id="btn-clear" class="flex items-center justify-center gap-1.5 px-2 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs border border-rose-200 rounded-lg transition">
+                    <i class="fa-solid fa-trash-can"></i> Limpiar
+                </button>
+            </div>
+
+            <!-- Sliders for Sim Variables -->
+            <div class="space-y-3">
+                <div>
+                    <div class="flex justify-between text-[11px] font-semibold mb-1">
+                        <span class="text-slate-500">Velocidad (<span class="code-font">dt</span>)</span>
+                        <span id="val-speed" class="text-indigo-600 font-mono font-bold">1.0x</span>
+                    </div>
+                    <input id="slider-speed" type="range" min="0.0" max="3.0" step="0.1" value="1.0" class="w-full h-1 bg-slate-200 rounded appearance-none cursor-pointer accent-indigo-600">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[11px] font-semibold mb-1">
+                        <span class="text-slate-500">Fricción de Fondo (Disipación)</span>
+                        <span id="val-friction" class="text-indigo-600 font-mono font-bold">0.010</span>
+                    </div>
+                    <input id="slider-friction" type="range" min="0.0" max="0.1" step="0.005" value="0.01" class="w-full h-1 bg-slate-200 rounded appearance-none cursor-pointer accent-indigo-600">
+                </div>
+            </div>
+        </div>
+
+        <!-- External Gestures & Instructions Card -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <h2 class="text-xs font-bold mb-2.5 flex items-center gap-2 text-amber-600 uppercase tracking-wider">
+                <i class="fa-solid fa-hand-pointer"></i> Gestos e Instrucciones
+            </h2>
+            <div class="space-y-2 text-xs text-slate-600">
+                <div class="flex items-start gap-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                    <span class="text-indigo-600 font-bold font-mono">1.</span>
+                    <p class="text-[11px] text-slate-500"><strong class="text-slate-700">Click Izquierdo o Tap:</strong> Añade una nueva carga en el lienzo.</p>
+                </div>
+                <div class="flex items-start gap-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                    <span class="text-indigo-600 font-bold font-mono">2.</span>
+                    <p class="text-[11px] text-slate-500"><strong class="text-slate-700">Arrastrar:</strong> Reposiciona cualquier carga libremente en tiempo real.</p>
+                </div>
+                <div class="flex items-start gap-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                    <span class="text-indigo-600 font-bold font-mono">3.</span>
+                    <p class="text-[11px] text-slate-500"><strong class="text-slate-700">Click sobre Carga:</strong> Selecciónala para ver sus vectores y ecuaciones reales.</p>
+                </div>
+                <div class="flex items-start gap-2 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                    <span class="text-indigo-600 font-bold font-mono">4.</span>
+                    <p class="text-[11px] text-slate-500"><strong class="text-slate-700">Doble Click / Der:</strong> Elimina la carga seleccionada.</p>
+                </div>
+                <div class="flex items-start gap-2 bg-indigo-50 p-2.5 rounded-lg border border-indigo-100">
+                    <span class="text-indigo-700"><i class="fa-solid fa-circle-info"></i></span>
+                    <p class="text-[11px] text-indigo-900 leading-relaxed">
+                        <strong>Física Coalescente:</strong> Al colisionar una carga (+) y una (−), se fusionan formando un sistema neutro en reposo, disipando la energía cinética del choque.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add / Edit Particle Tool -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <h2 class="text-xs font-bold mb-3 flex items-center gap-2 text-pink-600 uppercase tracking-wider">
+                <i class="fa-solid fa-circle-plus"></i> Configurar Carga a Añadir
+            </h2>
+
+            <div class="space-y-3">
+                <!-- Charge Type selector buttons -->
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-500 block mb-1.5">Signo de la Carga</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-type-positive" class="py-1.5 text-xs rounded-lg border-2 border-red-500 bg-red-50 text-red-600 font-bold flex items-center justify-center gap-1 transition">
+                            <i class="fa-solid fa-plus-circle text-[10px]"></i> Positiva (+)
+                        </button>
+                        <button id="btn-type-negative" class="py-1.5 text-xs rounded-lg border border-slate-200 hover:border-blue-500/30 text-slate-500 hover:text-blue-600 font-bold flex items-center justify-center gap-1 transition">
+                            <i class="fa-solid fa-minus-circle text-[10px]"></i> Negativa (-)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Charge Q Slider -->
+                <div>
+                    <div class="flex justify-between text-[11px] font-semibold mb-1">
+                        <span class="text-slate-500">Magnitud (<span class="code-font">q</span>)</span>
+                        <span id="val-q" class="text-red-600 font-mono font-bold">+5.0 µC</span>
+                    </div>
+                    <input id="slider-q" type="range" min="1" max="25" step="1" value="5" class="w-full h-1 bg-slate-200 rounded appearance-none cursor-pointer accent-red-500">
+                </div>
+
+                <!-- Mass Slider -->
+                <div>
+                    <div class="flex justify-between text-[11px] font-semibold mb-1">
+                        <span class="text-slate-500">Masa (<span class="code-font">m</span>)</span>
+                        <span id="val-mass" class="text-indigo-600 font-mono font-bold">1.0 kg</span>
+                    </div>
+                    <input id="slider-mass" type="range" min="0.1" max="10.0" step="0.1" value="1.0" class="w-full h-1 bg-slate-200 rounded appearance-none cursor-pointer accent-indigo-600">
+                </div>
+
+                <!-- Static vs Dynamic -->
+                <div class="flex items-center justify-between border-t border-slate-100 pt-3">
+                    <span class="text-[11px] font-semibold text-slate-500">¿Fijar posición en el espacio?</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input id="toggle-fixed" type="checkbox" class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visualization Settings -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm mb-2">
+            <h2 class="text-xs font-bold mb-2.5 flex items-center gap-2 text-cyan-600 uppercase tracking-wider">
+                <i class="fa-solid fa-eye"></i> Visualización de Capas
+            </h2>
+            <div class="space-y-2 text-xs text-slate-600 font-medium">
+                <label class="flex items-center justify-between cursor-pointer py-0.5">
+                    <span>Rejilla de Campo Eléctrico (Alta Visibilidad)</span>
+                    <input type="checkbox" id="chk-show-field" checked class="rounded border-slate-300 bg-slate-100 text-indigo-600 focus:ring-indigo-600 w-3.5 h-3.5">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer py-0.5">
+                    <span>Vectores de Fuerza Resultante</span>
+                    <input type="checkbox" id="chk-show-vectors" checked class="rounded border-slate-300 bg-slate-100 text-indigo-600 focus:ring-indigo-600 w-3.5 h-3.5">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer py-0.5">
+                    <span>Estelas de Movimiento (Trayectorias)</span>
+                    <input type="checkbox" id="chk-show-trails" checked class="rounded border-slate-300 bg-slate-100 text-indigo-600 focus:ring-indigo-600 w-3.5 h-3.5">
+                </label>
+                <label class="flex items-center justify-between cursor-pointer py-0.5">
+                    <span>Rebote en los límites del Lienzo</span>
+                    <input type="checkbox" id="chk-bounds-bounce" checked class="rounded border-slate-300 bg-slate-100 text-indigo-600 focus:ring-indigo-600 w-3.5 h-3.5">
+                </label>
+            </div>
+        </div>
+    </section>
+
+    <!-- Right Section: Wide Sandbox Canvas & Math Board -->
+    <section class="flex-grow flex flex-col gap-4 min-w-0">
+        
+        <!-- Interactive Sandbox Canvas Box (White Premium Theme) -->
+        <div class="relative flex-grow bg-white border border-slate-200 rounded-xl overflow-hidden shadow-md flex flex-col min-h-[300px]">
+            <!-- White Canvas with High Contrast -->
+            <canvas id="canvas" class="block w-full h-full flex-grow cursor-crosshair bg-white"></canvas>
+            
+            <!-- Bottom Left Canvas Overlay: Mode Info -->
+            <div class="absolute bottom-3 left-3 flex gap-2 items-center bg-white/95 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-200 text-[10px] text-slate-500 font-mono shadow-sm pointer-events-none">
+                <span class="inline-block w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                <span>Partículas en Pantalla: <strong id="val-charge-count" class="text-indigo-600">0</strong></span>
+                <span class="mx-1 text-slate-300">|</span>
+                <span>Análisis de Colisiones Inelásticas Activo</span>
+            </div>
+
+            <!-- Bottom Right Canvas Quick Helper Controls -->
+            <div class="absolute bottom-3 right-3 flex gap-2">
+                <button id="btn-helper-attract" class="px-2.5 py-1.5 bg-white/95 hover:bg-slate-50 border border-slate-200 shadow-sm text-[10px] text-slate-700 font-bold rounded-lg transition" onclick="quickSetup('attract')">
+                    ➕ ➖ Crear Par Atractivo (Desde Reposo)
+                </button>
+                <button id="btn-helper-repel" class="px-2.5 py-1.5 bg-white/95 hover:bg-slate-50 border border-slate-200 shadow-sm text-[10px] text-slate-700 font-bold rounded-lg transition" onclick="quickSetup('repel')">
+                    ➕ ➕ Crear Par Repulsivo (Desde Reposo)
+                </button>
+            </div>
+        </div>
+
+        <!-- Live Coulomb Vector Math Analyzer -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-md flex-shrink-0">
+            <h2 class="text-[10px] font-bold text-indigo-600 tracking-widest uppercase mb-2.5 flex items-center justify-between border-b border-slate-100 pb-2">
+                <span>Análisis de Fuerza Vectorial Real (Carga Seleccionada)</span>
+                <span class="text-[9px] text-slate-400 normal-case">Presiona sobre cualquier carga para estudiar su comportamiento</span>
+            </h2>
+
+            <!-- Formula Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                <!-- Selected Charge Summary -->
+                <div id="math-target-summary" class="bg-slate-50 p-3 rounded-lg border border-slate-100 flex flex-col justify-center text-center">
+                    <p class="text-[11px] text-slate-500">Carga Analizada <span class="code-font font-bold text-amber-600" id="math-target-id">Ninguna</span></p>
+                    <div class="text-xl font-extrabold my-0.5 text-slate-700" id="math-target-q-display">-</div>
+                    <p class="text-[9px] text-slate-400 leading-tight" id="math-target-details">Selecciona una partícula en el lienzo para proyectar su fuerza resultante.</p>
+                </div>
+
+                <!-- Equation visualizer with Real KaTeX -->
+                <div class="md:col-span-2 bg-slate-50 p-3 rounded-lg border border-slate-100 flex flex-col justify-center space-y-2.5 font-mono text-xs overflow-x-auto">
+                    <div class="flex items-center space-x-2 text-[11px] text-slate-600">
+                        <span class="text-pink-600 font-bold shrink-0">Ecuación de Coulomb:</span>
+                        <!-- Element where KaTeX will render the formula -->
+                        <span id="latex-formula" class="bg-white px-3 py-1 rounded border border-slate-200 text-slate-800 shadow-sm text-sm">
+                            \vec{F} = K \frac{q_1 \cdot q_2}{r^2} \hat{u}_r
+                        </span>
+                    </div>
+                    
+                    <!-- Dynamic Calculus Output -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
+                        <div class="bg-white p-2 rounded border border-slate-150 shadow-sm">
+                            <span class="text-slate-400 block font-bold uppercase text-[8px]">Vector Fuerza:</span>
+                            <span class="text-emerald-600 font-bold" id="math-net-force-vector">F⃗ = [0.00, 0.00] N</span>
+                        </div>
+                        <div class="bg-white p-2 rounded border border-slate-150 shadow-sm">
+                            <span class="text-slate-400 block font-bold uppercase text-[8px]">Magnitud:</span>
+                            <span class="text-amber-600 font-bold" id="math-net-force-magnitude">|F⃗| = 0.00 N</span>
+                        </div>
+                        <div class="bg-white p-2 rounded border border-slate-150 shadow-sm">
+                            <span class="text-slate-400 block font-bold uppercase text-[8px]">Aceleración:</span>
+                            <span class="text-purple-600 font-bold" id="math-acceleration-vector">a⃗ = [0.00, 0.00] m/s²</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- Footer -->
+<footer class="border-t border-slate-200 bg-white py-2 text-center text-[10px] text-slate-400 flex-shrink-0 shadow-sm">
+    <p>Simulador Dinámico de Electrostática &copy; 2026 | Visualizador científico con soporte de ecuaciones KaTeX y coalescencia de cargas.</p>
+</footer>
+
+<script>
+    // Physics constants
+    const K_COULOMB = 600000; // Scaled Coulomb constant for visual appeal on pixel-based canvas
+    const SOFTENING = 45;     // Softening factor to prevent infinite forces at short distances
+    
+    // Canvas & Context Setup
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Core Simulation State
+    let charges = [];
+    let isPlaying = true; 
+    let selectedChargeId = null;
+    let dragChargeIdx = -1;
+    let speedMultiplier = 1.0;
+    let frictionFactor = 0.01;
+    let trailsCount = 40; // Max trail dots per charge
+
+    // Interactive Creator State
+    let nextChargeSign = 1; // 1 for +, -1 for -
+    let nextChargeQ = 5;    // charge magnitude
+    let nextChargeMass = 1.0;
+    let nextChargeIsFixed = false;
+
+    // Simulation settings toggles
+    const chkShowField = document.getElementById('chk-show-field');
+    const chkShowVectors = document.getElementById('chk-show-vectors');
+    const chkShowTrails = document.getElementById('chk-show-trails');
+    const chkBoundsBounce = document.getElementById('chk-bounds-bounce');
+
+    // UI Interactive Controllers DOM
+    const btnPlay = document.getElementById('btn-play');
+    const playIcon = document.getElementById('play-icon');
+    const playText = document.getElementById('play-text');
+    const btnStep = document.getElementById('btn-step');
+    const btnClear = document.getElementById('btn-clear');
+    
+    const sliderSpeed = document.getElementById('slider-speed');
+    const valSpeed = document.getElementById('val-speed');
+    const sliderFriction = document.getElementById('slider-friction');
+    const valFriction = document.getElementById('val-friction');
+
+    const btnTypePositive = document.getElementById('btn-type-positive');
+    const btnTypeNegative = document.getElementById('btn-type-negative');
+    const sliderQ = document.getElementById('slider-q');
+    const valQ = document.getElementById('val-q');
+    const sliderMass = document.getElementById('slider-mass');
+    const valMass = document.getElementById('val-mass');
+    const toggleFixed = document.getElementById('toggle-fixed');
+    
+    const countDisplay = document.getElementById('val-charge-count');
+
+    // Mathematical formula display fields
+    const mTargetId = document.getElementById('math-target-id');
+    const mTargetQDisplay = document.getElementById('math-target-q-display');
+    const mTargetDetails = document.getElementById('math-target-details');
+    const mNetForceVector = document.getElementById('math-net-force-vector');
+    const mNetForceMagnitude = document.getElementById('math-net-force-magnitude');
+    const mAccVector = document.getElementById('math-acceleration-vector');
+
+    // Initialize LaTeX Ecuacion using KaTeX safely
+    function renderLatexFormulas() {
+        try {
+            if (window.katex) {
+                katex.render("\\vec{F} = k_e \\frac{q_1 \\cdot q_2}{r^2} \\hat{u}_r", document.getElementById('latex-formula'), {
+                    throwOnError: false,
+                    displayMode: false
+                });
+            }
+        } catch (e) {
+            console.warn("KaTeX loading was interrupted, using plain text fallback.", e);
+        }
+    }
+
+    // Resize handler
+    function resizeCanvas() {
+        const parent = canvas.parentElement;
+        canvas.width = parent.clientWidth;
+        canvas.height = parent.clientHeight;
+        draw();
+    }
+    
+    window.addEventListener('resize', resizeCanvas);
+    
+    // Class representing a point charge
+    class Charge {
+        constructor(id, x, y, q, mass, isFixed = false) {
+            this.id = id;
+            this.x = x;
+            this.y = y;
+            this.vx = 0;
+            this.vy = 0;
+            this.ax = 0;
+            this.ay = 0;
+            this.q = q; // value in microcoulombs (can be positive, negative, or zero)
+            this.mass = mass;
+            this.isFixed = isFixed;
+            this.trail = [];
+        }
+
+        updateTrails() {
+            if (chkShowTrails.checked) {
+                this.trail.push({x: this.x, y: this.y});
+                if (this.trail.length > trailsCount) {
+                    this.trail.shift();
+                }
+            } else {
+                this.trail = [];
+            }
+        }
+    }
+
+    function updateAddToolState() {
+        if (nextChargeSign > 0) {
+            btnTypePositive.className = "py-1.5 text-xs rounded-lg border-2 border-red-500 bg-red-50 text-red-600 font-bold flex items-center justify-center gap-1 transition shadow-sm";
+            btnTypeNegative.className = "py-1.5 text-xs rounded-lg border border-slate-200 hover:border-blue-500/30 text-slate-500 hover:text-blue-600 font-bold flex items-center justify-center gap-1 transition";
+            valQ.className = "text-red-600 font-mono font-bold";
+            valQ.textContent = `+${nextChargeQ.toFixed(1)} µC`;
+            sliderQ.className = "w-full h-1 bg-slate-200 rounded appearance-none cursor-pointer accent-red-500";
+        } else {
+            btnTypePositive.className = "py-1.5 text-xs rounded-lg border border-slate-250 hover:border-red-500/30 text-slate-500 hover:text-red-600 font-bold flex items-center justify-center gap-1 transition";
+            btnTypeNegative.className = "py-1.5 text-xs rounded-lg border-2 border-blue-500 bg-blue-50 text-blue-600 font-bold flex items-center justify-center gap-1 transition shadow-sm";
+            valQ.className = "text-blue-600 font-mono font-bold";
+            valQ.textContent = `-${nextChargeQ.toFixed(1)} µC`;
+            sliderQ.className = "w-full h-1 bg-slate-200 rounded appearance-none cursor-pointer accent-blue-500";
+        }
+        valMass.textContent = `${nextChargeMass.toFixed(1)} kg`;
+    }
+
+    // Add UI Listeners for creator options
+    btnTypePositive.addEventListener('click', () => { nextChargeSign = 1; updateAddToolState(); });
+    btnTypeNegative.addEventListener('click', () => { nextChargeSign = -1; updateAddToolState(); });
+    sliderQ.addEventListener('input', (e) => { nextChargeQ = parseFloat(e.target.value); updateAddToolState(); });
+    sliderMass.addEventListener('input', (e) => { nextChargeMass = parseFloat(e.target.value); updateAddToolState(); });
+    toggleFixed.addEventListener('change', (e) => { nextChargeIsFixed = e.target.checked; });
+
+    // Global speed & friction triggers
+    sliderSpeed.addEventListener('input', (e) => {
+        speedMultiplier = parseFloat(e.target.value);
+        valSpeed.textContent = `${speedMultiplier.toFixed(1)}x`;
+    });
+    sliderFriction.addEventListener('input', (e) => {
+        frictionFactor = parseFloat(e.target.value);
+        valFriction.textContent = frictionFactor.toFixed(3);
+    });
+
+    // Calculate total electrical forces active in the scene
+    function updatePhysics(dt) {
+        if (charges.length === 0) return;
+
+        // Reset forces and accelerations
+        for (let c of charges) {
+            c.ax = 0;
+            c.ay = 0;
+        }
+
+        // Apply Coulomb's Law mutually for all pairs
+        for (let i = 0; i < charges.length; i++) {
+            for (let j = i + 1; j < charges.length; j++) {
+                let cA = charges[i];
+                let cB = charges[j];
+
+                // If either is neutral, no electro-static interaction takes place
+                if (cA.q === 0 || cB.q === 0) continue;
+
+                let dx = cB.x - cA.x;
+                let dy = cB.y - cA.y;
+                let distSq = dx * dx + dy * dy;
+                let dist = Math.sqrt(distSq);
+
+                let distSqSoftened = distSq + (SOFTENING * SOFTENING);
+                let softenedDist = Math.sqrt(distSqSoftened);
+
+                // Calculate force magnitude F = K * q1 * q2 / r^2
+                let forceMag = (K_COULOMB * Math.abs(cA.q * cB.q)) / distSqSoftened;
+
+                // Direction vector from cA to cB
+                let ux = dx / (softenedDist || 1);
+                let uy = dy / (softenedDist || 1);
+
+                // Determine attraction or repulsion
+                let isRepulsive = (cA.q * cB.q) > 0;
+                let directionFactor = isRepulsive ? -1 : 1;
+
+                // Force vector exerted on cA by cB
+                let fx_onA = directionFactor * forceMag * ux;
+                let fy_onA = directionFactor * forceMag * uy;
+
+                // Newton's Third Law: Force on B is equal and opposite
+                let fx_onB = -fx_onA;
+                let fy_onB = -fy_onA;
+
+                // Accumulate accelerations (F = m * a  =>  a = F / m)
+                if (!cA.isFixed) {
+                    cA.ax += fx_onA / cA.mass;
+                    cA.ay += fy_onA / cA.mass;
+                }
+                if (!cB.isFixed) {
+                    cB.ax += fx_onB / cB.mass;
+                    cB.ay += fy_onB / cB.mass;
+                }
+            }
+        }
+
+        // Update velocities, positions & add friction damping
+        let finalDt = dt * speedMultiplier;
+        for (let c of charges) {
+            if (c.isFixed) {
+                c.vx = 0;
+                c.vy = 0;
+                c.updateTrails();
+                continue;
+            }
+
+            c.vx += c.ax * finalDt;
+            c.vy += c.ay * finalDt;
+
+            c.vx *= (1 - frictionFactor);
+            c.vy *= (1 - frictionFactor);
+
+            c.x += c.vx * finalDt;
+            c.y += c.vy * finalDt;
+
+            if (chkBoundsBounce.checked) {
+                let radius = getVisualRadius(c.q);
+                if (c.x - radius < 0) {
+                    c.x = radius;
+                    c.vx *= -0.8;
+                }
+                if (c.x + radius > canvas.width) {
+                    c.x = canvas.width - radius;
+                    c.vx *= -0.8;
+                }
+                if (c.y - radius < 0) {
+                    c.y = radius;
+                    c.vy *= -0.8;
+                }
+                if (c.y + radius > canvas.height) {
+                    c.y = canvas.height - radius;
+                    c.vy *= -0.8;
+                }
+            }
+
+            c.updateTrails();
+        }
+
+        // Collision Detection and Coalescence (Fusion of Opposite Charges)
+        let toMerge = [];
+        let mergedIndices = new Set();
+
+        for (let i = 0; i < charges.length; i++) {
+            if (mergedIndices.has(i)) continue;
+            for (let j = i + 1; j < charges.length; j++) {
+                if (mergedIndices.has(j)) continue;
+
+                let cA = charges[i];
+                let cB = charges[j];
+
+                // If they are of opposite signs and collide (or if one is neutral and collides, but opposite sign is target)
+                if (cA.q * cB.q < 0) {
+                    let dx = cB.x - cA.x;
+                    let dy = cB.y - cA.y;
+                    let dist = Math.hypot(dx, dy);
+                    let rA = getVisualRadius(cA.q);
+                    let rB = getVisualRadius(cB.q);
+
+                    if (dist < rA + rB) {
+                        toMerge.push({ idxA: i, idxB: j });
+                        mergedIndices.add(i);
+                        mergedIndices.add(j);
+                        break; // break inner loop for this particle
+                    }
+                }
+            }
+        }
+
+        // Process coalescences
+        if (toMerge.length > 0) {
+            let newCharges = [];
+            // Preserve unmerged charges
+            for (let i = 0; i < charges.length; i++) {
+                if (!mergedIndices.has(i)) {
+                    newCharges.push(charges[i]);
+                }
+            }
+
+            for (let pair of toMerge) {
+                let cA = charges[pair.idxA];
+                let cB = charges[pair.idxB];
+
+                let qNew = cA.q + cB.q;
+                // If they are equal and opposite, qNew will be exactly 0 (Forming a neutral system)
+                if (Math.abs(qNew) < 0.0001) qNew = 0; 
+                
+                let mNew = cA.mass + cB.mass;
+                let xNew = (cA.mass * cA.x + cB.mass * cB.x) / mNew;
+                let yNew = (cA.mass * cA.y + cB.mass * cB.y) / mNew;
+
+                // Absolute dissipation of kinetic energy (they come to rest as requested)
+                let vxNew = 0;
+                let vyNew = 0;
+
+                let isFixedNew = cA.isFixed || cB.isFixed;
+                let uniqueId = Math.floor(Math.random() * 100000);
+
+                let merged = new Charge(uniqueId, xNew, yNew, qNew, mNew, isFixedNew);
+                merged.vx = vxNew;
+                merged.vy = vyNew;
+
+                newCharges.push(merged);
+                selectedChargeId = uniqueId; // Select the newly formed particle
+            }
+            charges = newCharges;
+            countDisplay.textContent = charges.length;
+        }
+    }
+
+    function getVisualRadius(q) {
+        if (q === 0) return 15; // Elegant default size for the neutral system sphere
+        return 12 + Math.min(Math.abs(q) * 1.8, 30);
+    }
+
+    // Compute field vector at a specific coordinate for field line visual aid
+    function getElectricFieldAt(x, y) {
+        let ex = 0;
+        let ey = 0;
+        for (let c of charges) {
+            if (c.q === 0) continue; // Neutral particles produce no electric field
+            let dx = x - c.x;
+            let dy = y - c.y;
+            let distSq = dx * dx + dy * dy;
+            let softenedSq = distSq + (SOFTENING * SOFTENING);
+            
+            // E = k * q / r^2
+            let fieldMag = (K_COULOMB * c.q) / softenedSq;
+            let dist = Math.sqrt(distSq);
+            let ux = dx / (dist || 1);
+            let uy = dy / (dist || 1);
+
+            ex += fieldMag * ux;
+            ey += fieldMag * uy;
+        }
+        return { x: ex, y: ey };
+    }
+
+    // Main Drawer function
+    function draw() {
+        // Clear screen with absolute crisp pure white
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 1. Draw Electric Field Grid (Blue slate arrows optimized for white background)
+        if (chkShowField.checked && charges.length > 0) {
+            let spacing = 45;
+            for (let x = spacing / 2; x < canvas.width; x += spacing) {
+                for (let y = spacing / 2; y < canvas.height; y += spacing) {
+                    let field = getElectricFieldAt(x, y);
+                    let fMag = Math.sqrt(field.x * field.x + field.y * field.y);
+                    
+                    if (fMag > 0.001) {
+                        let arrowLength = Math.min(fMag * 0.015, 22);
+                        if (arrowLength < 5) arrowLength = 5; 
+                        
+                        let dx = (field.x / fMag) * arrowLength;
+                        let dy = (field.y / fMag) * arrowLength;
+
+                        let opacity = Math.min(fMag * 0.0015, 0.65);
+                        if (opacity < 0.15) opacity = 0.15; 
+
+                        ctx.strokeStyle = `rgba(100, 116, 139, ${opacity})`; 
+                        ctx.lineWidth = 1.8; 
+
+                        ctx.beginPath();
+                        ctx.moveTo(x - dx / 2, y - dy / 2);
+                        ctx.lineTo(x + dx / 2, y + dy / 2);
+                        ctx.stroke();
+
+                        // Arrow heads
+                        let angle = Math.atan2(dy, dx);
+                        ctx.fillStyle = `rgba(71, 85, 105, ${opacity})`; 
+                        ctx.beginPath();
+                        ctx.moveTo(x + dx / 2, y + dy / 2);
+                        ctx.lineTo(
+                            x + dx / 2 - 5 * Math.cos(angle - Math.PI / 6),
+                            y + dy / 2 - 5 * Math.sin(angle - Math.PI / 6)
+                        );
+                        ctx.lineTo(
+                            x + dx / 2 - 5 * Math.cos(angle + Math.PI / 6),
+                            y + dy / 2 - 5 * Math.sin(angle + Math.PI / 6)
+                        );
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+            }
+        }
+
+        // 2. Draw Trails
+        if (chkShowTrails.checked) {
+            for (let c of charges) {
+                if (c.trail.length < 2) continue;
+                ctx.beginPath();
+                if (c.q > 0) {
+                    ctx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
+                } else if (c.q < 0) {
+                    ctx.strokeStyle = 'rgba(37, 99, 235, 0.35)';
+                } else {
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)'; // neutral grey trail
+                }
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([3, 3]);
+                ctx.moveTo(c.trail[0].x, c.trail[0].y);
+                for (let i = 1; i < c.trail.length; i++) {
+                    ctx.lineTo(c.trail[i].x, c.trail[i].y);
+                }
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+        }
+
+        // 3. Draw Exaggerated Forces / Interaction Vectors
+        if (chkShowVectors.checked && charges.length > 0) {
+            for (let c of charges) {
+                if (c.q === 0) continue; // Neutral particles have no electrostatic forces acting on them
+                if (Math.abs(c.ax) < 0.001 && Math.abs(c.ay) < 0.001) continue;
+
+                let fx = c.ax * c.mass;
+                let fy = c.ay * c.mass;
+                let forceMagnitude = Math.sqrt(fx * fx + fy * fy);
+
+                if (forceMagnitude > 0.02) {
+                    // Exaggerated vector scaling for clear visibility at long distances
+                    let visualForceLength = 25 + Math.min(forceMagnitude * 0.6, 250);
+                    let angle = Math.atan2(fy, fx);
+                    let targetX = c.x + Math.cos(angle) * visualForceLength;
+                    let targetY = c.y + Math.sin(angle) * visualForceLength;
+
+                    let isAnalyzed = (selectedChargeId === c.id);
+                    ctx.lineWidth = isAnalyzed ? 4.5 : 3.0; 
+                    ctx.strokeStyle = isAnalyzed ? '#d97706' : '#059669'; // Amber or Emerald
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(c.x, c.y);
+                    ctx.lineTo(targetX, targetY);
+                    ctx.stroke();
+
+                    // Arrowhead
+                    ctx.fillStyle = isAnalyzed ? '#d97706' : '#059669';
+                    ctx.beginPath();
+                    ctx.moveTo(targetX, targetY);
+                    ctx.lineTo(
+                        targetX - 9 * Math.cos(angle - Math.PI / 6),
+                        targetY - 9 * Math.sin(angle - Math.PI / 6)
+                    );
+                    ctx.lineTo(
+                        targetX - 9 * Math.cos(angle + Math.PI / 6),
+                        targetY - 9 * Math.sin(angle + Math.PI / 6)
+                    );
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // High contrast labels overlay
+                    if (isAnalyzed || forceMagnitude > 4) {
+                        ctx.fillStyle = '#0f172a'; // Slate-900
+                        ctx.font = 'bold 11px monospace';
+                        ctx.shadowColor = 'white';
+                        ctx.shadowBlur = 4;
+                        ctx.fillText(
+                            `${(forceMagnitude * 0.01).toFixed(2)} N`, 
+                            targetX + 10, 
+                            targetY + 4
+                        );
+                        ctx.shadowBlur = 0;
+                    }
+                }
+            }
+        }
+
+        // 4. Draw Individual Charges
+        for (let c of charges) {
+            let radius = getVisualRadius(c.q);
+            
+            // Selection aura indicator
+            if (selectedChargeId === c.id) {
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, radius + 8, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(217, 119, 6, 0.15)'; // Amber shadow
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.fill();
+            }
+
+            // Drop shadow for 3D realism on light background
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.12)';
+            ctx.shadowOffsetX = 2;
+            ctx.shadowOffsetY = 4;
+
+            // Gradient fill
+            let gradient = ctx.createRadialGradient(c.x, c.y, radius * 0.1, c.x, c.y, radius);
+            if (c.q > 0) {
+                gradient.addColorStop(0, '#fef2f2'); // Red light center
+                gradient.addColorStop(0.3, '#ef4444'); 
+                gradient.addColorStop(1, '#b91c1c'); // Deep red
+            } else if (c.q < 0) {
+                gradient.addColorStop(0, '#eff6ff'); // Blue light center
+                gradient.addColorStop(0.3, '#3b82f6'); 
+                gradient.addColorStop(1, '#1d4ed8'); // Deep blue
+            } else {
+                // Neutral charge system (q = 0)
+                gradient.addColorStop(0, '#f1f5f9'); // Slate center
+                gradient.addColorStop(0.3, '#94a3b8'); 
+                gradient.addColorStop(1, '#475569'); // Dark slate steel
+            }
+
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // Reset shadows
+            ctx.shadowBlur = 0;
+            ctx.shadowColor = 'transparent';
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 0;
+
+            // Highlight border ring
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = c.q > 0 ? '#fecaca' : (c.q < 0 ? '#bfdbfe' : '#cbd5e1');
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Labeling
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.max(12, radius * 0.7)}px Arial`;
+            ctx.textBaseline = 'middle';
+            ctx.textAlign = 'center';
+            let symbol = c.q > 0 ? '+' : (c.q < 0 ? '−' : '±');
+            if (c.isFixed) {
+                symbol = '🔒';
+            }
+            ctx.fillText(symbol, c.x, c.y);
+
+            // Subtext parameter badge below particles
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 10px system-ui';
+            ctx.textAlign = 'center';
+            let formattedQ = c.q === 0 ? '0.0 µC (Neutro)' : `${c.q > 0 ? '+' : ''}${c.q.toFixed(1)} µC`;
+            ctx.fillText(formattedQ, c.x, c.y + radius + 14);
+        }
+    }
+
+    // Update live mathematics overlay
+    function updateAnalysisMathBoard() {
+        if (charges.length === 0 || selectedChargeId === null) {
+            mTargetId.textContent = "Ninguna";
+            mTargetQDisplay.textContent = "—";
+            mTargetQDisplay.className = "text-xl font-bold my-0.5 text-slate-400";
+            mTargetDetails.textContent = "Haz clic sobre una partícula en el lienzo blanco para detallar su cálculo vectorial.";
+            mNetForceVector.textContent = "F⃗ = [0.00, 0.00] N";
+            mNetForceMagnitude.textContent = "|F⃗| = 0.00 N";
+            mAccVector.textContent = "a⃗ = [0.00, 0.00] m/s²";
+            return;
+        }
+
+        let selected = charges.find(c => c.id === selectedChargeId);
+        if (!selected) {
+            selectedChargeId = null;
+            updateAnalysisMathBoard();
+            return;
+        }
+
+        mTargetId.textContent = `#${selected.id}`;
+        
+        if (selected.q === 0) {
+            mTargetQDisplay.textContent = "0.0 µC (Neutro)";
+            mTargetQDisplay.className = "text-xl font-extrabold my-0.5 text-slate-500";
+            mTargetDetails.innerHTML = `Masa: <strong class="text-slate-800">${selected.mass.toFixed(1)} kg</strong> | Estado: <strong class="text-slate-500">Sistema Neutro (Fusión)</strong>`;
+            mNetForceVector.innerHTML = `[<span class="text-slate-400">0.000</span>, <span class="text-slate-400">0.000</span>] N`;
+            mNetForceMagnitude.textContent = "0.000 N";
+            mAccVector.innerHTML = `[<span class="text-slate-400">0.00</span>, <span class="text-slate-400">0.00</span>] m/s²`;
+        } else {
+            mTargetQDisplay.textContent = `${selected.q > 0 ? '+' : ''}${selected.q.toFixed(1)} µC`;
+            mTargetQDisplay.className = `text-xl font-extrabold my-0.5 ${selected.q > 0 ? 'text-red-600' : 'text-blue-600'}`;
+            mTargetDetails.innerHTML = `Masa: <strong class="text-slate-800">${selected.mass.toFixed(1)} kg</strong> | Estado: <strong class="text-indigo-600">${selected.isFixed ? '🔒 Fija' : '🏃 Móvil'}</strong>`;
+
+            let fx = selected.ax * selected.mass;
+            let fy = selected.ay * selected.mass;
+            let forceMag = Math.sqrt(fx * fx + fy * fy);
+
+            // Convert raw pixels measurements to simulated standard Coulomb values (N)
+            let scaledFx = fx * 0.01;
+            let scaledFy = fy * 0.01;
+            let scaledMag = forceMag * 0.01;
+
+            let accX = selected.ax * 0.1;
+            let accY = selected.ay * 0.1;
+
+            mNetForceVector.innerHTML = `[<span class="text-emerald-600">${scaledFx.toFixed(3)}</span>, <span class="text-emerald-600">${scaledFy.toFixed(3)}</span>] N`;
+            mNetForceMagnitude.textContent = `${scaledMag.toFixed(3)} N`;
+            mAccVector.innerHTML = `[<span class="text-purple-600">${accX.toFixed(2)}</span>, <span class="text-purple-600">${accY.toFixed(2)}</span>] m/s²`;
+        }
+    }
+
+    function getMousePos(e) {
+        let rect = canvas.getBoundingClientRect();
+        return {
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top
+        };
+    }
+
+    function getTouchPos(e) {
+        if (e.touches.length === 0) return { x: 0, y: 0 };
+        let rect = canvas.getBoundingClientRect();
+        return {
+            x: e.touches[0].clientX - rect.left,
+            y: e.touches[0].clientY - rect.top
+        };
+    }
+
+    function onPointerDown(x, y, isRightClick = false) {
+        let clickedIdx = -1;
+        for (let i = 0; i < charges.length; i++) {
+            let c = charges[i];
+            let dist = Math.hypot(x - c.x, y - c.y);
+            if (dist < getVisualRadius(c.q) + 12) {
+                clickedIdx = i;
+                break;
+            }
+        }
+
+        if (clickedIdx !== -1) {
+            if (isRightClick) {
+                charges.splice(clickedIdx, 1);
+                selectedChargeId = null;
+                countDisplay.textContent = charges.length;
+                draw();
+                updateAnalysisMathBoard();
+            } else {
+                dragChargeIdx = clickedIdx;
+                selectedChargeId = charges[clickedIdx].id;
+                updateAnalysisMathBoard();
+                draw();
+            }
+        } else {
+            if (!isRightClick) {
+                let uniqueId = Math.floor(Math.random() * 100000);
+                let qValue = nextChargeSign * nextChargeQ;
+                let newCharge = new Charge(uniqueId, x, y, qValue, nextChargeMass, nextChargeIsFixed);
+                charges.push(newCharge);
+                selectedChargeId = uniqueId; 
+                countDisplay.textContent = charges.length;
+                draw();
+                updateAnalysisMathBoard();
+            }
+        }
+    }
+
+    function onPointerMove(x, y) {
+        if (dragChargeIdx !== -1) {
+            let charge = charges[dragChargeIdx];
+            charge.x = x;
+            charge.y = y;
+            charge.vx = 0; 
+            charge.vy = 0;
+            if (charge.trail.length > 0) {
+                charge.trail = []; 
+            }
+            draw();
+            updateAnalysisMathBoard();
+        }
+    }
+
+    function onPointerUp() {
+        dragChargeIdx = -1;
+    }
+
+    canvas.addEventListener('mousedown', (e) => {
+        let pos = getMousePos(e);
+        let isRight = e.button === 2 || e.ctrlKey;
+        onPointerDown(pos.x, pos.y, isRight);
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        let pos = getMousePos(e);
+        onPointerMove(pos.x, pos.y);
+    });
+
+    canvas.addEventListener('mouseup', onPointerUp);
+    canvas.addEventListener('mouseleave', onPointerUp);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('touchstart', (e) => {
+        let pos = getTouchPos(e);
+        onPointerDown(pos.x, pos.y, false);
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+        let pos = getTouchPos(e);
+        onPointerMove(pos.x, pos.y);
+    });
+
+    canvas.addEventListener('touchend', onPointerUp);
+
+    canvas.addEventListener('dblclick', (e) => {
+        let pos = getMousePos(e);
+        let clickedIdx = -1;
+        for (let i = 0; i < charges.length; i++) {
+            let c = charges[i];
+            let dist = Math.hypot(pos.x - c.x, pos.y - c.y);
+            if (dist < getVisualRadius(c.q) + 12) {
+                clickedIdx = i;
+                break;
+            }
+        }
+        if (clickedIdx !== -1) {
+            charges.splice(clickedIdx, 1);
+            selectedChargeId = null;
+            countDisplay.textContent = charges.length;
+            draw();
+            updateAnalysisMathBoard();
+        }
+    });
+
+    let lastTime = 0;
+    function simLoop(time) {
+        if (!lastTime) lastTime = time;
+        let dt = (time - lastTime) / 1000; 
+        
+        if (dt > 0.1) dt = 0.1;
+
+        if (isPlaying) {
+            updatePhysics(dt);
+            updateAnalysisMathBoard();
+        }
+        
+        draw();
+        
+        lastTime = time;
+        requestAnimationFrame(simLoop);
+    }
+
+    function togglePlay() {
+        isPlaying = !isPlaying;
+        if (isPlaying) {
+            playIcon.className = "fa-solid fa-pause";
+            playText.textContent = "Pausar";
+            btnPlay.className = "flex items-center justify-center gap-1.5 px-2 py-2 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold rounded-lg transition shadow-md shadow-emerald-600/10";
+        } else {
+            playIcon.className = "fa-solid fa-play";
+            playText.textContent = "Iniciar";
+            btnPlay.className = "flex items-center justify-center gap-1.5 px-2 py-2 bg-amber-600 hover:bg-amber-500 active:scale-95 text-white text-xs font-bold rounded-lg transition shadow-md shadow-amber-950/20";
+        }
+    }
+
+    btnPlay.addEventListener('click', togglePlay);
+
+    btnStep.addEventListener('click', () => {
+        if (!isPlaying) {
+            updatePhysics(0.016); 
+            updateAnalysisMathBoard();
+            draw();
+        }
+    });
+
+    btnClear.addEventListener('click', () => {
+        charges = [];
+        selectedChargeId = null;
+        countDisplay.textContent = "0";
+        updateAnalysisMathBoard();
+        draw();
+    });
+
+    function quickSetup(mode) {
+        let cx = canvas.width / 2;
+        let cy = canvas.height / 2;
+        charges = [];
+        
+        if (mode === 'attract') {
+            // Positiva (+) y Negativa (-) inicialmente quietas (vx = vy = 0)
+            let p1 = new Charge(1, cx - 140, cy, 10.0, 1.5, false);
+            let p2 = new Charge(2, cx + 140, cy, -10.0, 1.5, false);
+            charges.push(p1, p2);
+            selectedChargeId = 1;
+        } else if (mode === 'repel') {
+            let p1 = new Charge(1, cx - 80, cy, 10.0, 1.5, false);
+            let p2 = new Charge(2, cx + 80, cy, 10.0, 1.5, false);
+            charges.push(p1, p2);
+            selectedChargeId = 1;
+        }
+        countDisplay.textContent = charges.length;
+        updateAnalysisMathBoard();
+        draw();
+    }
+
+    window.onload = function() {
+        resizeCanvas();
+        updateAddToolState();
+        renderLatexFormulas();
+        
+        // Initial setup: Dipole at rest
+        let cx = canvas.width / 2;
+        let cy = canvas.height / 2;
+        let initialP1 = new Charge(1, cx - 130, cy, 10.0, 1.5, false);
+        let initialP2 = new Charge(2, cx + 130, cy, -10.0, 1.5, false);
+        charges.push(initialP1, initialP2);
+        selectedChargeId = 1;
+        
+        countDisplay.textContent = charges.length;
+        updateAnalysisMathBoard();
+        
+        requestAnimationFrame(simLoop);
+    };
+
+</script>
+</body>
+</html>
